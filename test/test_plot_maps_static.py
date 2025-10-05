@@ -1,7 +1,8 @@
 import os
 
 import matplotlib.pyplot as plt
-import networkx as nx
+import rustworkx as rx
+from rustworkx.visualization import mpl_draw, graphviz_draw
 import numpy as np
 import pandas as pd
 import pytest
@@ -204,7 +205,7 @@ def test_plot_from_statistics(ac_dc_network):
 def test_plot_layouter(ac_dc_network):
     n = ac_dc_network
 
-    n.plot.map(layouter=nx.layout.planar_layout, geomap=False)
+    n.plot.map(layouter=mpl_draw, geomap=False)
     plt.close()
 
 

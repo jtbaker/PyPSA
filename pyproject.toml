@@ -42,6 +42,8 @@ dependencies = [
     "deprecation",
     "validators",
     "highspy",
+    "rustworkx>=0.17.1",
+    "pytest>=8.4.2",
 ]
 
 [project.urls]

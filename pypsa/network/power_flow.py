@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from operator import itemgetter
 from typing import TYPE_CHECKING, Any
 
-import networkx as nx
+import rustworkx as rx
 import numpy as np
 import pandas as pd
 from numpy import ones, r_
@@ -619,7 +619,7 @@ def find_tree(sub_network: SubNetwork, weight: str = "x_pu") -> None:
     buses_i = sub_network.c.buses.static.index
 
     graph = sub_network.graph(weight=weight, inf_weight=1.0)
-    sub_network.tree = nx.minimum_spanning_tree(graph)
+    sub_network.tree = rx.minimum_spanning_tree(graph)
 
     # find bus with highest degree to use as slack
     tree_slack_bus, slack_degree = max(sub_network.tree.degree(), key=itemgetter(1))
@@ -631,7 +631,7 @@ def find_tree(sub_network: SubNetwork, weight: str = "x_pu") -> None:
     sub_network.T = dok_matrix((len(branches_i), len(buses_i)))
 
     for j, bus in enumerate(buses_i):
-        path = nx.shortest_path(sub_network.tree, bus, tree_slack_bus)
+        path = rx.dijkstra_shortest_paths(sub_network.tree, bus, tree_slack_bus)
         for i in range(len(path) - 1):
             branch = next(iter(graph[path[i]][path[i + 1]].keys()))
             branch_i = branches_i.get_loc(branch)
@@ -658,9 +658,8 @@ def find_cycles(sub_network: SubNetwork, weight: str = "x_pu") -> None:
 
     # reduce to a non-multi-graph for cycles with > 2 edges
     mgraph = sub_network.graph(weight=weight, inf_weight=False)
-    graph = nx.Graph(mgraph)
-
-    cycles = nx.cycle_basis(graph)
+    graph =rx.PyGraph(mgraph)
+    cycles = rx.cycle_basis(graph)
 
     # number of 2-edge cycles
     num_multi = len(mgraph.edges()) - len(graph.edges())

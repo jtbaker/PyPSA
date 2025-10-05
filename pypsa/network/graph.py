@@ -7,6 +7,7 @@ from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
 import networkx as nx
+import rustworkx as rx
 import numpy as np
 import pandas as pd
 import scipy as sp
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
 
-class OrderedGraph(nx.MultiGraph):
+class OrderedGraph(rx.PyGraph):
     """Ordered graph."""
 
     node_dict_factory = OrderedDict

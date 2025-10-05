@@ -105,7 +105,7 @@ def apply_layouter(
     --------
     >>> import pypsa
     >>> n = pypsa.examples.ac_dc_meshed()
-    >>> x, y = apply_layouter(n, layouter=nx.circular_layout)
+    >>> x, y = apply_layouter(n, layouter=rx.circular_layout)
     >>> x
     London        1.000000
     Norwich       0.766044
@@ -133,10 +133,10 @@ def apply_layouter(
     G = n.graph()
 
     if layouter is None:
-        if nx.check_planarity(G)[0]:
-            layouter = nx.planar_layout
+        if rx.check_planarity(G)[0]:
+            layouter = rx.planar_layout
         else:
-            layouter = nx.kamada_kawai_layout
+            layouter = rx.kamada_kawai_layout
 
     coordinates = pd.DataFrame(layouter(G)).T.rename({0: "x", 1: "y"}, axis=1)
 

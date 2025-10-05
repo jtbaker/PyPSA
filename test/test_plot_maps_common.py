@@ -108,7 +108,7 @@ def test_apply_layouter_inplace(simple_network):
 
 
 def test_apply_layouter_custom_layouter(simple_network):
-    x, y = apply_layouter(simple_network, layouter=nx.circular_layout)
+    x, y = apply_layouter(simple_network, layouter=rx.circular_layout)
 
     # circular layout should give points approximately on the unit circle
     r = x**2 + y**2

@@ -51,7 +51,7 @@ class MapPlotter:
     def __init__(
         self,
         n: Network,
-        layout: Callable[[nx.Graph], dict[Any, tuple[float, float]]] | None = None,
+        layout: Callable[[rx.Graph], dict[Any, tuple[float, float]]] | None = None,
         boundaries: tuple[float, float, float, float] | None = None,
         margin: float = 0.05,
         jitter: float | None = None,

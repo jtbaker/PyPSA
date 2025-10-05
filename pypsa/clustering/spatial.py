@@ -8,6 +8,7 @@ from importlib.util import find_spec
 from typing import TYPE_CHECKING, Any
 
 import networkx as nx
+import rustworkx as rx
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
@@ -908,6 +909,84 @@ def hac_clustering(
 
     return get_clustering_from_busmap(n, busmap, line_length_factor=line_length_factor)
 
+def greedy_modularity_communities(
+    graph: rx.PyGraph,
+    best_n: int | None = None,
+    cutoff: int = 1,
+    weight: str | None = None,
+) -> list[set[int]]:
+    # Each node starts in its own community
+    communities: list[set[int]] = [{node} for node in range(graph.num_nodes())]
+
+    def get_edge_weight(u: int, v: int) -> float:
+        if weight is None:
+            # Unweighted, each edge counts as 1
+            return 1.0 if graph.contains_edge(u, v) or graph.contains_edge(v, u) else 0.0
+        else:
+            # Weighted: get edge attribute if exists, else 0
+            edge_data = graph.get_edge_data(u, v)
+            if isinstance(edge_data, dict):
+                return float(edge_data.get(weight, 0))
+            edge_data = graph.get_edge_data(v, u)
+            if isinstance(edge_data, dict):
+                return float(edge_data.get(weight, 0))
+            return 0.0
+
+    # Total edge weight in the graph
+    m: float = 0
+    # for edge_idx in range(graph.num_edges()):
+    for data in graph.edges():
+        # data = graph.get_edge_data(edge_idx)
+        if weight is None:
+            m += 1.0
+        elif isinstance(data, dict):
+            m += float(data.get(weight, 0))
+    if m == 0:
+        return communities
+
+    def modularity_gain(c1: set[int], c2: set[int]) -> float:
+        edges_between = 0.0
+        degree_c1 = 0.0
+        for u in c1:
+            degree_c1 += sum(get_edge_weight(u, nbr) for nbr in range(graph.num_nodes()) if nbr != u)
+        degree_c2 = 0.0
+        for v in c2:
+            degree_c2 += sum(get_edge_weight(v, nbr) for nbr in range(graph.num_nodes()) if nbr != v)
+
+        for u in c1:
+            for v in c2:
+                edges_between += get_edge_weight(u, v)
+
+        gain = (edges_between / m) - (degree_c1 * degree_c2) / (2 * m * m)
+        return gain
+
+    improved = True
+    while improved:
+        improved = False
+        best_gain = 0.0
+        best_pair: tuple[int, int] | None = None
+        for i, c1 in enumerate(communities):
+            for j in range(i + 1, len(communities)):
+                c2 = communities[j]
+                gain = modularity_gain(c1, c2)
+                if gain > best_gain:
+                    best_gain = gain
+                    best_pair = (i, j)
+        if best_pair is not None and best_gain > 0:
+            i, j = best_pair
+            communities[i] = communities[i].union(communities[j])
+            del communities[j]
+            improved = True
+            # Stop if we reached the best_n desired clusters
+            if best_n is not None and len(communities) <= best_n:
+                break
+        # Stop early if we reached the cutoff number of communities
+        if len(communities) <= cutoff:
+            break
+
+    return communities
+
+
 
 def busmap_by_greedy_modularity(
     n: Network, n_clusters: int, buses_i: pd.Index | None = None
@@ -957,11 +1036,11 @@ def busmap_by_greedy_modularity(
         .set_index(["bus0", "bus1"])
     )
 
-    G = nx.Graph()
+    G = rx.PyGraph()
     G.add_nodes_from(buses_i)
     G.add_edges_from((u, v, {"weight": w}) for (u, v), w in lines.itertuples())
 
-    communities = nx.community.greedy_modularity_communities(
+    communities = greedy_modularity_communities(
         G, best_n=n_clusters, cutoff=n_clusters, weight="weight"
     )
     busmap = pd.Series(buses_i, buses_i)
